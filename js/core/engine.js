@@ -119,17 +119,46 @@ export class GameEngine {
     this.player.setLane(laneIndex);
     this.audio.playLaneHit(laneIndex);
 
-    const judgment = this.evaluateBeatTiming();
-    this.state.score += judgment.points;
-    this.state.lastJudgment = { ...judgment, timer: 0.55 };
-
+    const hitTarget = this.targets.findHitTarget(laneIndex);
     const { x, y } = this.renderer.getLaneCenter(laneIndex);
-    this.particles.emit({
-      x,
-      y,
-      color: this.config.colors.laneColors[laneIndex],
-      count: judgment.onBeat ? 18 : 10,
-    });
+
+    if (hitTarget) {
+      this.targets.removeTarget(hitTarget.id);
+      const judgment = this.evaluateBeatTiming();
+      const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
+      const points = judgment.points * multiplier;
+      this.state.score += points;
+      this.state.lastJudgment = {
+        ...judgment,
+        label: hitTarget.type === 'heavy' ? `${judgment.label}!` : judgment.label,
+        timer: 0.6,
+      };
+      this.particles.emit({
+        x,
+        y,
+        color: hitTarget.color,
+        count: judgment.onBeat ? 28 : 18,
+        speedMin: 120,
+        speedMax: 320,
+      });
+    } else {
+      const judgment = this.evaluateBeatTiming();
+      const penalty = judgment.onBeat ? 0 : 25;
+      this.state.score = Math.max(0, this.state.score - penalty);
+      if (!judgment.onBeat) {
+        this.state.combo = 0;
+        this.state.lastJudgment = { label: 'MISS', color: '#ff3b5c', timer: 0.5 };
+      } else {
+        this.state.score += 20;
+        this.state.lastJudgment = { ...judgment, timer: 0.45 };
+      }
+      this.particles.emit({
+        x,
+        y,
+        color: this.config.colors.laneColors[laneIndex],
+        count: 8,
+      });
+    }
     this.emitState();
   }
 
@@ -156,10 +185,31 @@ export class GameEngine {
     const { x, y } = this.player.getWorldPosition(geometry);
     const color = this.config.colors.laneColors[laneIndex];
 
+    const hitTarget = this.targets.findHitTarget(laneIndex);
     const judgment = this.evaluateBeatTiming();
-    const { onBeat } = judgment;
-    this.state.score += judgment.points;
-    this.state.lastJudgment = { ...judgment, timer: 0.6 };
+    let { onBeat } = judgment;
+
+    if (hitTarget) {
+      this.targets.removeTarget(hitTarget.id);
+      const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
+      this.state.score += judgment.points * multiplier;
+      this.state.lastJudgment = {
+        ...judgment,
+        label: onBeat ? 'BEAT BREAK!' : judgment.label,
+        timer: 0.65,
+      };
+      onBeat = true;
+    } else {
+      const penalty = onBeat ? 0 : 30;
+      this.state.score = Math.max(0, this.state.score - penalty);
+      if (!onBeat) {
+        this.state.combo = 0;
+        this.state.lastJudgment = { label: 'OFF BEAT', color: '#ff3b5c', timer: 0.5 };
+      } else {
+        this.state.score += 25;
+        this.state.lastJudgment = { ...judgment, timer: 0.45 };
+      }
+    }
 
     this.player.triggerAttack({ color, x, y, onBeat });
     this.audio.playAttack(onBeat);
@@ -207,7 +257,12 @@ export class GameEngine {
         this.emitState();
       }
 
-      this.targets.update(dt);
+      this.targets.update(dt, () => {
+        this.state.combo = 0;
+        this.state.score = Math.max(0, this.state.score - 50);
+        this.state.lastJudgment = { label: 'MISS', color: '#ff3b5c', timer: 0.55 };
+        this.emitState();
+      });
     } else if (this.state.status === 'idle') {
       // Gentle ambient pulse on title screen
       this.state.elapsed += dt * 0.5;

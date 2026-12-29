@@ -40,18 +40,39 @@ export class TargetManager {
     }
   }
 
-  update(dt) {
+  update(dt, onMiss) {
     const deltaProgress = dt / this.travelDuration;
     for (let i = this.targets.length - 1; i >= 0; i--) {
       const t = this.targets[i];
       t.progress += deltaProgress;
       t.spin += t.spinSpeed * dt;
 
+      // Mark missed once it crosses past the hit window
+      if (!t.missed && t.progress > 1.18) {
+        t.missed = true;
+        onMiss?.(t);
+      }
+
       // Despawn once well past the receptor line
       if (t.progress > 1.28) {
         this.targets.splice(i, 1);
       }
     }
+  }
+
+  findHitTarget(laneIndex, minProgress = 0.72, maxProgress = 1.18) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const t of this.targets) {
+      if (t.lane !== laneIndex || t.missed) continue;
+      if (t.progress < minProgress || t.progress > maxProgress) continue;
+      const dist = Math.abs(1.0 - t.progress);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = t;
+      }
+    }
+    return best;
   }
 
   getTargets() {
