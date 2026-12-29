@@ -33,6 +33,37 @@ export class TargetManager {
   }
 
   spawnForBeat(beatNumber, level = {}) {
+    // Level 3 beat variations: sweep patterns and faster bursts
+    if (level.beatVariation) {
+      const pattern = Math.floor(beatNumber / 4) % 3;
+      const step = beatNumber % 4;
+      let lane;
+      if (pattern === 0) {
+        // Left-to-right sweep
+        lane = step;
+      } else if (pattern === 1) {
+        // Right-to-left sweep
+        lane = this.config.lanes - 1 - step;
+      } else {
+        // Alternating outer/inner burst
+        lane = step % 2 === 0 ? 0 : 2;
+      }
+
+      const isHeavy = beatNumber > 0 && beatNumber % 4 === 0;
+      this.spawn(lane, isHeavy ? 'heavy' : 'pulse');
+
+      if (pattern === 2) {
+        this.spawn(lane + 1, 'pulse');
+      } else if (beatNumber % 2 === 1) {
+        this.spawn((lane + 2) % this.config.lanes, 'pulse');
+      }
+
+      if (level.hazards && beatNumber > 1 && beatNumber % 3 === 0) {
+        this.spawn((lane + 1) % this.config.lanes, 'hazard');
+      }
+      return;
+    }
+
     const lane = Math.floor(Math.random() * this.config.lanes);
     const isHeavy = beatNumber > 0 && beatNumber % 4 === 0;
     this.spawn(lane, isHeavy ? 'heavy' : 'pulse');

@@ -47,13 +47,14 @@ export const CONFIG = {
     },
     {
       name: 'LEVEL 3',
-      bpm: 170,
+      bpm: 176,
       targetGoal: 28,
-      travelDuration: 1.08,
-      timingTightness: 0.72,
+      travelDuration: 1.0,
+      timingTightness: 0.7,
       hazards: true,
       competingBeats: true,
-      instruction: 'OVERDRIVE: Ultra-fast targets & intense hazard waves',
+      beatVariation: true,
+      instruction: 'OVERDRIVE: Sweep patterns, dual bursts & tight timing!',
     },
   ],
 };
