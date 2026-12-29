@@ -1,0 +1,161 @@
+import { ParticleSystem } from '../arena/particles.js';
+
+/**
+ * Core game loop and state manager for Beat Breaker.
+ */
+export class GameEngine {
+  constructor({ config, renderer, audio, onStateChange }) {
+    this.config = config;
+    this.renderer = renderer;
+    this.audio = audio;
+    this.onStateChange = onStateChange;
+
+    this.particles = new ParticleSystem(config.particles.maxCount);
+    this.rafId = null;
+    this.lastTimestamp = 0;
+
+    this.state = {
+      status: 'idle', // 'idle' | 'running' | 'paused'
+      elapsed: 0,
+      beat: 0,
+      beatPhase: 0,
+      beatPulse: 0,
+      score: 0,
+      laneFlashes: new Array(config.lanes).fill(0),
+    };
+
+    this.tick = this.tick.bind(this);
+    this.handleResize = this.handleResize.bind(this);
+  }
+
+  init() {
+    this.renderer.resize();
+    window.addEventListener('resize', this.handleResize);
+    this.emitState();
+    this.renderer.render(this.state, this.particles);
+    this.startLoop();
+  }
+
+  destroy() {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    window.removeEventListener('resize', this.handleResize);
+  }
+
+  handleResize() {
+    this.renderer.resize();
+  }
+
+  start() {
+    this.audio.unlock();
+    this.state.status = 'running';
+    this.state.elapsed = 0;
+    this.state.beat = 0;
+    this.state.beatPhase = 0;
+    this.state.beatPulse = 1;
+    this.state.score = 0;
+    this.state.laneFlashes.fill(0);
+    this.particles.clear();
+    this.audio.playBeat(true);
+    this.emitState();
+  }
+
+  resume() {
+    if (this.state.status !== 'paused') return;
+    this.audio.unlock();
+    this.state.status = 'running';
+    this.lastTimestamp = performance.now();
+    this.emitState();
+  }
+
+  pause() {
+    if (this.state.status !== 'running') return;
+    this.state.status = 'paused';
+    this.emitState();
+  }
+
+  togglePause() {
+    if (this.state.status === 'running') {
+      this.pause();
+    } else if (this.state.status === 'paused') {
+      this.resume();
+    }
+  }
+
+  triggerLane(laneIndex) {
+    if (this.state.status !== 'running') return;
+    this.state.laneFlashes[laneIndex] = 1;
+    this.audio.playLaneHit(laneIndex);
+
+    // Reward presses close to the beat
+    const distToBeat = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
+    const points = distToBeat < 0.16 ? 100 : distToBeat < 0.28 ? 50 : 10;
+    this.state.score += points;
+
+    const { x, y } = this.renderer.getLaneCenter(laneIndex);
+    this.particles.emit({
+      x,
+      y,
+      color: this.config.colors.laneColors[laneIndex],
+      count: distToBeat < 0.16 ? 18 : 10,
+    });
+    this.emitState();
+  }
+
+  startLoop() {
+    this.lastTimestamp = performance.now();
+    this.rafId = requestAnimationFrame(this.tick);
+  }
+
+  tick(timestamp) {
+    const rawDt = (timestamp - this.lastTimestamp) / 1000;
+    this.lastTimestamp = timestamp;
+    const dt = Math.min(Math.max(rawDt, 0), this.config.maxDeltaSeconds);
+
+    this.update(dt);
+    this.renderer.render(this.state, this.particles);
+
+    this.rafId = requestAnimationFrame(this.tick);
+  }
+
+  update(dt) {
+    const secondsPerBeat = 60 / this.config.bpm;
+
+    if (this.state.status === 'running') {
+      this.state.elapsed += dt;
+      const totalBeats = this.state.elapsed / secondsPerBeat;
+      const currentBeat = Math.floor(totalBeats);
+      this.state.beatPhase = totalBeats - currentBeat;
+
+      if (currentBeat > this.state.beat) {
+        this.state.beat = currentBeat;
+        this.state.beatPulse = 1;
+        this.audio.playBeat(currentBeat % 4 === 0);
+        this.emitState();
+      }
+    } else if (this.state.status === 'idle') {
+      // Gentle ambient pulse on title screen
+      this.state.elapsed += dt * 0.5;
+      this.state.beatPhase = (this.state.elapsed / secondsPerBeat) % 1;
+    }
+
+    // Decay visual pulses
+    this.state.beatPulse = Math.max(0, this.state.beatPulse - dt * 3.4);
+    for (let i = 0; i < this.state.laneFlashes.length; i++) {
+      this.state.laneFlashes[i] = Math.max(0, this.state.laneFlashes[i] - dt * 4.5);
+    }
+
+    this.particles.update(dt);
+  }
+
+  emitState() {
+    this.onStateChange?.({
+      status: this.state.status,
+      bpm: this.config.bpm,
+      beat: this.state.beat,
+      score: this.state.score,
+    });
+  }
+}

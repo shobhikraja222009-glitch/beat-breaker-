@@ -1,0 +1,216 @@
+:root {
+  --bg: #050510;
+  --neon-cyan: #00f5ff;
+  --neon-magenta: #ff2bd6;
+  --neon-violet: #8b5cf6;
+  --neon-amber: #ffbe0b;
+  --text: #eef6ff;
+  --muted: rgba(238, 246, 255, 0.65);
+  --surface: rgba(8, 10, 26, 0.78);
+  --border: rgba(0, 245, 255, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* HUD */
+.hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(12px, 2.2vw, 24px) clamp(16px, 3vw, 32px);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hud-group.right {
+  pointer-events: auto;
+}
+
+.hud-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.hud-value {
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(0, 245, 255, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-btn {
+  margin-left: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(8, 12, 30, 0.72);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.hud-btn:hover {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 14px rgba(0, 245, 255, 0.45);
+  transform: scale(1.06);
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, rgba(16, 8, 40, 0.42), rgba(4, 4, 14, 0.82));
+  backdrop-filter: blur(6px);
+  z-index: 20;
+  transition: opacity 220ms ease;
+}
+
+.overlay.hidden,
+.hud.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay-card {
+  width: min(90vw, 440px);
+  padding: clamp(24px, 4vw, 40px);
+  text-align: center;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 0 36px rgba(0, 245, 255, 0.14),
+    0 0 80px rgba(255, 43, 214, 0.1);
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  color: var(--neon-magenta);
+  text-shadow: 0 0 10px rgba(255, 43, 214, 0.7);
+  margin-bottom: 10px;
+}
+
+.title {
+  font-size: clamp(2.1rem, 6vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+  margin-bottom: 12px;
+  text-shadow: 0 0 22px rgba(0, 245, 255, 0.35);
+}
+
+.title span {
+  color: var(--neon-cyan);
+}
+
+.title.small {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  margin-bottom: 22px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 26px;
+}
+
+.subtitle strong {
+  color: var(--text);
+  letter-spacing: 0.12em;
+}
+
+.overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary {
+  padding: 13px 28px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.btn-primary {
+  border: 1px solid var(--neon-cyan);
+  background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(255, 43, 214, 0.22));
+  color: var(--text);
+  box-shadow: 0 0 20px rgba(0, 245, 255, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 0 28px rgba(0, 245, 255, 0.55);
+}
+
+.btn-secondary {
+  border: 1px solid rgba(238, 246, 255, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  border-color: var(--neon-magenta);
+  box-shadow: 0 0 18px rgba(255, 43, 214, 0.35);
+}

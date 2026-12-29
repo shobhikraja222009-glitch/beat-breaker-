@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Beat Breaker — Neon Rhythm Arena</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Beat Breaker Neon Rhythm Arena"></canvas>
+
+    <!-- Minimal HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <span class="hud-label">BPM</span>
+        <span id="hud-bpm" class="hud-value">120</span>
+      </div>
+      <div class="hud-group center">
+        <span class="hud-label">BEAT</span>
+        <span id="hud-beat" class="hud-value">0</span>
+      </div>
+      <div class="hud-group right">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">000000</span>
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause / Resume (P)">II</button>
+      </div>
+    </header>
+
+    <!-- Start / Title Overlay -->
+    <section id="overlay-start" class="overlay">
+      <div class="overlay-card">
+        <p class="eyebrow">NEON RHYTHM ARENA</p>
+        <h1 class="title">BEAT <span>BREAKER</span></h1>
+        <p class="subtitle">Press <strong>D F J K</strong> or tap the lanes on the beat.</p>
+        <button id="btn-start" class="btn-primary" type="button">ENTER ARENA</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="title small">PAUSED</h2>
+        <div class="overlay-actions">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-restart" class="btn-secondary" type="button">RESTART</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
