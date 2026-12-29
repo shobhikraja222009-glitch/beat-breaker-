@@ -37,7 +37,7 @@ export class ArenaRenderer {
     };
   }
 
-  render(state, particles) {
+  render(state, particles, player) {
     const ctx = this.ctx;
     const { width, height } = this;
     const cx = width / 2;
@@ -61,6 +61,9 @@ export class ArenaRenderer {
     this.drawPerspectiveGrid(ctx, state, pulse);
     this.drawPulseRings(ctx, cx, cy, pulse, state.beatPhase);
     this.drawLanes(ctx, state, pulse);
+    if (player) {
+      player.draw(ctx, this.getLaneGeometry(), state);
+    }
     this.drawCenterCore(ctx, cx, cy * 0.48, pulse);
     particles.draw(ctx);
   }

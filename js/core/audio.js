@@ -55,4 +55,23 @@ export class AudioEngine {
     osc.start(now);
     osc.stop(now + 0.13);
   }
+
+  playAttack(onBeat = false) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = onBeat ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(onBeat ? 440 : 280, now);
+    osc.frequency.exponentialRampToValueAtTime(onBeat ? 110 : 75, now + 0.16);
+
+    gain.gain.setValueAtTime(onBeat ? 0.18 : 0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
 }

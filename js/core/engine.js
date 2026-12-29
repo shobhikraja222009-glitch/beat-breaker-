@@ -1,4 +1,5 @@
 import { ParticleSystem } from '../arena/particles.js';
+import { RhythmStriker } from '../arena/player.js';
 
 /**
  * Core game loop and state manager for Beat Breaker.
@@ -11,6 +12,7 @@ export class GameEngine {
     this.onStateChange = onStateChange;
 
     this.particles = new ParticleSystem(config.particles.maxCount);
+    this.player = new RhythmStriker(config);
     this.rafId = null;
     this.lastTimestamp = 0;
 
@@ -32,7 +34,7 @@ export class GameEngine {
     this.renderer.resize();
     window.addEventListener('resize', this.handleResize);
     this.emitState();
-    this.renderer.render(this.state, this.particles);
+    this.renderer.render(this.state, this.particles, this.player);
     this.startLoop();
   }
 
@@ -58,6 +60,7 @@ export class GameEngine {
     this.state.score = 0;
     this.state.laneFlashes.fill(0);
     this.particles.clear();
+    this.player.reset();
     this.audio.playBeat(true);
     this.emitState();
   }
@@ -87,6 +90,7 @@ export class GameEngine {
   triggerLane(laneIndex) {
     if (this.state.status !== 'running') return;
     this.state.laneFlashes[laneIndex] = 1;
+    this.player.setLane(laneIndex);
     this.audio.playLaneHit(laneIndex);
 
     // Reward presses close to the beat
@@ -104,6 +108,46 @@ export class GameEngine {
     this.emitState();
   }
 
+  movePlayerToClientX(clientX) {
+    const geometry = this.renderer.getLaneGeometry();
+    const normX = (clientX - geometry.left) / geometry.arenaWidth;
+    this.player.setTargetNormX(normX);
+  }
+
+  nudgePlayer(direction) {
+    this.player.nudge(direction * 0.25);
+  }
+
+  triggerAttack(optionalLaneIndex) {
+    if (this.state.status !== 'running') return;
+
+    const laneIndex =
+      typeof optionalLaneIndex === 'number'
+        ? optionalLaneIndex
+        : Math.max(0, Math.min(this.config.lanes - 1, Math.floor(this.player.normX * this.config.lanes)));
+
+    this.state.laneFlashes[laneIndex] = 1;
+    const geometry = this.renderer.getLaneGeometry();
+    const { x, y } = this.player.getWorldPosition(geometry);
+    const color = this.config.colors.laneColors[laneIndex];
+
+    const distToBeat = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
+    const onBeat = distToBeat < 0.18;
+    this.state.score += onBeat ? 150 : distToBeat < 0.3 ? 75 : 20;
+
+    this.player.triggerAttack({ color, x, y, onBeat });
+    this.audio.playAttack(onBeat);
+    this.particles.emit({
+      x,
+      y,
+      color,
+      count: onBeat ? 26 : 14,
+      speedMin: 110,
+      speedMax: 300,
+    });
+    this.emitState();
+  }
+
   startLoop() {
     this.lastTimestamp = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
@@ -115,7 +159,7 @@ export class GameEngine {
     const dt = Math.min(Math.max(rawDt, 0), this.config.maxDeltaSeconds);
 
     this.update(dt);
-    this.renderer.render(this.state, this.particles);
+    this.renderer.render(this.state, this.particles, this.player);
 
     this.rafId = requestAnimationFrame(this.tick);
   }
@@ -147,6 +191,7 @@ export class GameEngine {
       this.state.laneFlashes[i] = Math.max(0, this.state.laneFlashes[i] - dt * 4.5);
     }
 
+    this.player.update(dt);
     this.particles.update(dt);
   }
 

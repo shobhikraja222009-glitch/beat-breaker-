@@ -43,6 +43,9 @@ const input = new InputHandler({
   laneKeys: CONFIG.laneKeys,
   onLanePress: (laneIndex) => engine.triggerLane(laneIndex),
   onPauseToggle: () => engine.togglePause(),
+  onAttack: (laneIndex) => engine.triggerAttack(laneIndex),
+  onPointerMove: (clientX) => engine.movePlayerToClientX(clientX),
+  onMove: (direction) => engine.nudgePlayer(direction),
 });
 
 btnStart.addEventListener('click', () => engine.start());
