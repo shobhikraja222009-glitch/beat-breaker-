@@ -8,7 +8,10 @@ const canvas = document.getElementById('game-canvas');
 const hud = document.getElementById('hud');
 const hudBpm = document.getElementById('hud-bpm');
 const hudBeat = document.getElementById('hud-beat');
+const hudCombo = document.getElementById('hud-combo');
 const hudScore = document.getElementById('hud-score');
+const hudHp = document.getElementById('hud-hp');
+const hudHpFill = document.getElementById('hud-hp-fill');
 const overlayStart = document.getElementById('overlay-start');
 const overlayPause = document.getElementById('overlay-pause');
 
@@ -27,7 +30,12 @@ const engine = new GameEngine({
   onStateChange(snapshot) {
     hudBpm.textContent = String(snapshot.bpm);
     hudBeat.textContent = String(snapshot.beat);
+    hudCombo.textContent = `${snapshot.combo}x`;
     hudScore.textContent = String(snapshot.score).padStart(6, '0');
+    const hpPct = Math.max(0, Math.min(100, (snapshot.health / snapshot.maxHealth) * 100));
+    hudHp.textContent = String(Math.round(snapshot.health));
+    hudHpFill.style.width = `${hpPct}%`;
+    hudHpFill.classList.toggle('low', hpPct <= 30);
 
     const isIdle = snapshot.status === 'idle';
     const isPaused = snapshot.status === 'paused';

@@ -25,6 +25,8 @@ export class GameEngine {
       beatPhase: 0,
       beatPulse: 0,
       score: 0,
+      health: 100,
+      maxHealth: 100,
       combo: 0,
       bestCombo: 0,
       lastJudgment: null, // { label, color, timer }
@@ -63,6 +65,7 @@ export class GameEngine {
     this.state.beatPhase = 0;
     this.state.beatPulse = 1;
     this.state.score = 0;
+    this.state.health = this.state.maxHealth;
     this.state.combo = 0;
     this.state.bestCombo = 0;
     this.state.lastJudgment = null;
@@ -128,6 +131,9 @@ export class GameEngine {
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
       const points = judgment.points * multiplier;
       this.state.score += points;
+      if (judgment.onBeat) {
+        this.state.health = Math.min(this.state.maxHealth, this.state.health + 2);
+      }
       this.state.lastJudgment = {
         ...judgment,
         label: hitTarget.type === 'heavy' ? `${judgment.label}!` : judgment.label,
@@ -146,6 +152,7 @@ export class GameEngine {
       const penalty = judgment.onBeat ? 0 : 25;
       this.state.score = Math.max(0, this.state.score - penalty);
       if (!judgment.onBeat) {
+        this.state.health = Math.max(0, this.state.health - 5);
         this.state.combo = 0;
         this.state.lastJudgment = { label: 'MISS', color: '#ff3b5c', timer: 0.5 };
       } else {
@@ -193,6 +200,9 @@ export class GameEngine {
       this.targets.removeTarget(hitTarget.id);
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
       this.state.score += judgment.points * multiplier;
+      if (judgment.onBeat) {
+        this.state.health = Math.min(this.state.maxHealth, this.state.health + 2);
+      }
       this.state.lastJudgment = {
         ...judgment,
         label: onBeat ? 'BEAT BREAK!' : judgment.label,
@@ -203,6 +213,7 @@ export class GameEngine {
       const penalty = onBeat ? 0 : 30;
       this.state.score = Math.max(0, this.state.score - penalty);
       if (!onBeat) {
+        this.state.health = Math.max(0, this.state.health - 5);
         this.state.combo = 0;
         this.state.lastJudgment = { label: 'OFF BEAT', color: '#ff3b5c', timer: 0.5 };
       } else {
@@ -260,6 +271,7 @@ export class GameEngine {
       this.targets.update(dt, () => {
         this.state.combo = 0;
         this.state.score = Math.max(0, this.state.score - 50);
+        this.state.health = Math.max(0, this.state.health - 15);
         this.state.lastJudgment = { label: 'MISS', color: '#ff3b5c', timer: 0.55 };
         this.emitState();
       });
@@ -291,6 +303,9 @@ export class GameEngine {
       bpm: this.config.bpm,
       beat: this.state.beat,
       score: this.state.score,
+      health: this.state.health,
+      maxHealth: this.state.maxHealth,
+      combo: this.state.combo,
     });
   }
 }
