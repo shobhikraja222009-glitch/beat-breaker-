@@ -37,12 +37,13 @@ export const CONFIG = {
     },
     {
       name: 'LEVEL 2',
-      bpm: 150,
+      bpm: 158,
       targetGoal: 22,
-      travelDuration: 1.45,
+      travelDuration: 1.32,
+      timingTightness: 0.82,
       hazards: true,
       competingBeats: true,
-      instruction: 'Dodge red hazards! Break competing dual-lane beats',
+      instruction: 'Dodge red hazards! Tight timing & dual-lane beats',
     },
   ],
 };

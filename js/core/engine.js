@@ -118,13 +118,15 @@ export class GameEngine {
   }
 
   evaluateBeatTiming() {
+    const level = this.config.levels[this.state.levelIndex] || this.config.levels[0];
+    const tightness = level.timingTightness || 1.0;
     const dist = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
-    if (dist <= 0.14) {
+    if (dist <= 0.14 * tightness) {
       this.state.combo += 1;
       this.state.bestCombo = Math.max(this.state.bestCombo, this.state.combo);
       return { label: 'PERFECT', color: '#00f5ff', points: 150, onBeat: true };
     }
-    if (dist <= 0.26) {
+    if (dist <= 0.26 * tightness) {
       this.state.combo += 1;
       this.state.bestCombo = Math.max(this.state.bestCombo, this.state.combo);
       return { label: 'GOOD', color: '#ffbe0b', points: 75, onBeat: false };
