@@ -45,5 +45,15 @@ export const CONFIG = {
       competingBeats: true,
       instruction: 'Dodge red hazards! Tight timing & dual-lane beats',
     },
+    {
+      name: 'LEVEL 3',
+      bpm: 170,
+      targetGoal: 28,
+      travelDuration: 1.08,
+      timingTightness: 0.72,
+      hazards: true,
+      competingBeats: true,
+      instruction: 'OVERDRIVE: Ultra-fast targets & intense hazard waves',
+    },
   ],
 };

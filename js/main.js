@@ -88,6 +88,7 @@ btnStart.addEventListener('click', () => engine.start(0));
 document.getElementById('btn-lvl-0')?.addEventListener('click', () => engine.start(0));
 document.getElementById('btn-lvl-1')?.addEventListener('click', () => engine.start(1));
 document.getElementById('btn-lvl-2')?.addEventListener('click', () => engine.start(2));
+document.getElementById('btn-lvl-3')?.addEventListener('click', () => engine.start(3));
 btnPause.addEventListener('click', () => engine.togglePause());
 btnResume.addEventListener('click', () => engine.resume());
 btnRestart.addEventListener('click', () => engine.start());
