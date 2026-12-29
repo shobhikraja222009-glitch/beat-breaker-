@@ -70,7 +70,73 @@ export class ArenaRenderer {
       player.draw(ctx, laneGeometry, state);
     }
     this.drawCenterCore(ctx, cx, cy * 0.48, pulse);
+    this.drawBeatIndicator(ctx, laneGeometry, state);
     particles.draw(ctx);
+  }
+
+  drawBeatIndicator(ctx, laneGeometry, state) {
+    if (state.status === 'idle') return;
+    const cx = laneGeometry.left + laneGeometry.arenaWidth / 2;
+    const y = this.height * 0.14;
+    const barWidth = Math.min(laneGeometry.arenaWidth * 0.62, 340);
+    const barHeight = 6;
+    const half = barWidth / 2;
+
+    // Distance to center target (converging from both sides)
+    const offset = (1 - state.beatPhase) * half;
+
+    ctx.save();
+    // Base track
+    ctx.fillStyle = 'rgba(238, 246, 255, 0.12)';
+    ctx.fillRect(cx - half, y - barHeight / 2, barWidth, barHeight);
+
+    // Sweet-spot zone
+    const sweetW = barWidth * 0.14;
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.25)';
+    ctx.fillRect(cx - sweetW / 2, y - barHeight / 2 - 2, sweetW, barHeight + 4);
+
+    // Center diamond marker
+    ctx.strokeStyle = state.beatPulse > 0.35 ? '#00f5ff' : 'rgba(238, 246, 255, 0.75)';
+    ctx.shadowColor = '#00f5ff';
+    ctx.shadowBlur = 10 + state.beatPulse * 14;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, y - 12);
+    ctx.lineTo(cx + 8, y);
+    ctx.lineTo(cx, y + 12);
+    ctx.lineTo(cx - 8, y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Converging beat ticks
+    const tickColor = '#ff2bd6';
+    ctx.fillStyle = tickColor;
+    ctx.shadowColor = tickColor;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(cx - offset - 3, y - 9, 6, 18);
+    ctx.fillRect(cx + offset - 3, y - 9, 6, 18);
+
+    // Timing judgment popup
+    if (state.lastJudgment) {
+      const { label, color, timer } = state.lastJudgment;
+      const alpha = Math.min(1, timer * 2.2);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.font = '800 18px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, y + 30);
+
+      if (state.combo > 1) {
+        ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#eef6ff';
+        ctx.fillText(`${state.combo}x COMBO`, cx, y + 48);
+      }
+    }
+
+    ctx.restore();
   }
 
   drawPerspectiveGrid(ctx, state, pulse) {

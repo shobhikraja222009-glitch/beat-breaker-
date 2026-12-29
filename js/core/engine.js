@@ -25,6 +25,9 @@ export class GameEngine {
       beatPhase: 0,
       beatPulse: 0,
       score: 0,
+      combo: 0,
+      bestCombo: 0,
+      lastJudgment: null, // { label, color, timer }
       laneFlashes: new Array(config.lanes).fill(0),
     };
 
@@ -60,6 +63,9 @@ export class GameEngine {
     this.state.beatPhase = 0;
     this.state.beatPulse = 1;
     this.state.score = 0;
+    this.state.combo = 0;
+    this.state.bestCombo = 0;
+    this.state.lastJudgment = null;
     this.state.laneFlashes.fill(0);
     this.particles.clear();
     this.player.reset();
@@ -91,23 +97,38 @@ export class GameEngine {
     }
   }
 
+  evaluateBeatTiming() {
+    const dist = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
+    if (dist <= 0.14) {
+      this.state.combo += 1;
+      this.state.bestCombo = Math.max(this.state.bestCombo, this.state.combo);
+      return { label: 'PERFECT', color: '#00f5ff', points: 150, onBeat: true };
+    }
+    if (dist <= 0.26) {
+      this.state.combo += 1;
+      this.state.bestCombo = Math.max(this.state.bestCombo, this.state.combo);
+      return { label: 'GOOD', color: '#ffbe0b', points: 75, onBeat: false };
+    }
+    this.state.combo = 0;
+    return { label: 'OFF BEAT', color: '#ff2bd6', points: 15, onBeat: false };
+  }
+
   triggerLane(laneIndex) {
     if (this.state.status !== 'running') return;
     this.state.laneFlashes[laneIndex] = 1;
     this.player.setLane(laneIndex);
     this.audio.playLaneHit(laneIndex);
 
-    // Reward presses close to the beat
-    const distToBeat = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
-    const points = distToBeat < 0.16 ? 100 : distToBeat < 0.28 ? 50 : 10;
-    this.state.score += points;
+    const judgment = this.evaluateBeatTiming();
+    this.state.score += judgment.points;
+    this.state.lastJudgment = { ...judgment, timer: 0.55 };
 
     const { x, y } = this.renderer.getLaneCenter(laneIndex);
     this.particles.emit({
       x,
       y,
       color: this.config.colors.laneColors[laneIndex],
-      count: distToBeat < 0.16 ? 18 : 10,
+      count: judgment.onBeat ? 18 : 10,
     });
     this.emitState();
   }
@@ -135,9 +156,10 @@ export class GameEngine {
     const { x, y } = this.player.getWorldPosition(geometry);
     const color = this.config.colors.laneColors[laneIndex];
 
-    const distToBeat = Math.min(this.state.beatPhase, 1 - this.state.beatPhase);
-    const onBeat = distToBeat < 0.18;
-    this.state.score += onBeat ? 150 : distToBeat < 0.3 ? 75 : 20;
+    const judgment = this.evaluateBeatTiming();
+    const { onBeat } = judgment;
+    this.state.score += judgment.points;
+    this.state.lastJudgment = { ...judgment, timer: 0.6 };
 
     this.player.triggerAttack({ color, x, y, onBeat });
     this.audio.playAttack(onBeat);
@@ -194,6 +216,12 @@ export class GameEngine {
 
     // Decay visual pulses
     this.state.beatPulse = Math.max(0, this.state.beatPulse - dt * 3.4);
+    if (this.state.lastJudgment) {
+      this.state.lastJudgment.timer -= dt;
+      if (this.state.lastJudgment.timer <= 0) {
+        this.state.lastJudgment = null;
+      }
+    }
     for (let i = 0; i < this.state.laneFlashes.length; i++) {
       this.state.laneFlashes[i] = Math.max(0, this.state.laneFlashes[i] - dt * 4.5);
     }
