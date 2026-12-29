@@ -14,11 +14,19 @@ const hudHp = document.getElementById('hud-hp');
 const hudHpFill = document.getElementById('hud-hp-fill');
 const overlayStart = document.getElementById('overlay-start');
 const overlayPause = document.getElementById('overlay-pause');
+const overlayComplete = document.getElementById('overlay-complete');
+const overlayGameover = document.getElementById('overlay-gameover');
+const completeScore = document.getElementById('complete-score');
+const completeCombo = document.getElementById('complete-combo');
+const gameoverScore = document.getElementById('gameover-score');
+const gameoverCombo = document.getElementById('gameover-combo');
 
 const btnStart = document.getElementById('btn-start');
 const btnPause = document.getElementById('btn-pause');
 const btnResume = document.getElementById('btn-resume');
 const btnRestart = document.getElementById('btn-restart');
+const btnPlayAgain = document.getElementById('btn-play-again');
+const btnRetry = document.getElementById('btn-retry');
 
 const renderer = new ArenaRenderer(canvas, CONFIG);
 const audio = new AudioEngine();
@@ -39,10 +47,23 @@ const engine = new GameEngine({
 
     const isIdle = snapshot.status === 'idle';
     const isPaused = snapshot.status === 'paused';
+    const isComplete = snapshot.status === 'complete';
+    const isGameover = snapshot.status === 'gameover';
 
     hud.classList.toggle('hidden', isIdle);
     overlayStart.classList.toggle('hidden', !isIdle);
     overlayPause.classList.toggle('hidden', !isPaused);
+    overlayComplete.classList.toggle('hidden', !isComplete);
+    overlayGameover.classList.toggle('hidden', !isGameover);
+
+    if (isComplete) {
+      completeScore.textContent = String(snapshot.score).padStart(6, '0');
+      completeCombo.textContent = `${snapshot.bestCombo}x`;
+    }
+    if (isGameover) {
+      gameoverScore.textContent = String(snapshot.score).padStart(6, '0');
+      gameoverCombo.textContent = `${snapshot.bestCombo}x`;
+    }
   },
 });
 
@@ -60,6 +81,8 @@ btnStart.addEventListener('click', () => engine.start());
 btnPause.addEventListener('click', () => engine.togglePause());
 btnResume.addEventListener('click', () => engine.resume());
 btnRestart.addEventListener('click', () => engine.start());
+btnPlayAgain.addEventListener('click', () => engine.start());
+btnRetry.addEventListener('click', () => engine.start());
 
 input.attach();
 engine.init();

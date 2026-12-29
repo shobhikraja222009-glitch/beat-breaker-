@@ -29,6 +29,8 @@ export class GameEngine {
       maxHealth: 100,
       combo: 0,
       bestCombo: 0,
+      targetsBroken: 0,
+      targetGoal: 10,
       lastJudgment: null, // { label, color, timer }
       laneFlashes: new Array(config.lanes).fill(0),
     };
@@ -68,6 +70,7 @@ export class GameEngine {
     this.state.health = this.state.maxHealth;
     this.state.combo = 0;
     this.state.bestCombo = 0;
+    this.state.targetsBroken = 0;
     this.state.lastJudgment = null;
     this.state.laneFlashes.fill(0);
     this.particles.clear();
@@ -127,6 +130,7 @@ export class GameEngine {
 
     if (hitTarget) {
       this.targets.removeTarget(hitTarget.id);
+      this.state.targetsBroken += 1;
       const judgment = this.evaluateBeatTiming();
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
       const points = judgment.points * multiplier;
@@ -147,6 +151,7 @@ export class GameEngine {
         speedMin: 120,
         speedMax: 320,
       });
+      this.checkLevelStatus();
     } else {
       const judgment = this.evaluateBeatTiming();
       const penalty = judgment.onBeat ? 0 : 25;
@@ -198,6 +203,7 @@ export class GameEngine {
 
     if (hitTarget) {
       this.targets.removeTarget(hitTarget.id);
+      this.state.targetsBroken += 1;
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
       this.state.score += judgment.points * multiplier;
       if (judgment.onBeat) {
@@ -209,6 +215,7 @@ export class GameEngine {
         timer: 0.65,
       };
       onBeat = true;
+      this.checkLevelStatus();
     } else {
       const penalty = onBeat ? 0 : 30;
       this.state.score = Math.max(0, this.state.score - penalty);
@@ -273,6 +280,7 @@ export class GameEngine {
         this.state.score = Math.max(0, this.state.score - 50);
         this.state.health = Math.max(0, this.state.health - 15);
         this.state.lastJudgment = { label: 'MISS', color: '#ff3b5c', timer: 0.55 };
+        this.checkLevelStatus();
         this.emitState();
       });
     } else if (this.state.status === 'idle') {
@@ -297,6 +305,17 @@ export class GameEngine {
     this.particles.update(dt);
   }
 
+  checkLevelStatus() {
+    if (this.state.status !== 'running') return;
+    if (this.state.health <= 0) {
+      this.state.status = 'gameover';
+      this.emitState();
+    } else if (this.state.targetsBroken >= this.state.targetGoal) {
+      this.state.status = 'complete';
+      this.emitState();
+    }
+  }
+
   emitState() {
     this.onStateChange?.({
       status: this.state.status,
@@ -306,6 +325,9 @@ export class GameEngine {
       health: this.state.health,
       maxHealth: this.state.maxHealth,
       combo: this.state.combo,
+      bestCombo: this.state.bestCombo,
+      targetsBroken: this.state.targetsBroken,
+      targetGoal: this.state.targetGoal,
     });
   }
 }
