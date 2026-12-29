@@ -37,12 +37,14 @@ export class ArenaRenderer {
     };
   }
 
-  render(state, particles, player) {
+  render(state, particles, player, targets) {
     const ctx = this.ctx;
     const { width, height } = this;
     const cx = width / 2;
     const cy = height / 2;
     const pulse = state.beatPulse;
+    const laneGeometry = this.getLaneGeometry();
+    const renderState = { ...state, viewportHeight: height };
 
     // Background radial glow
     const bg = ctx.createRadialGradient(
@@ -61,8 +63,11 @@ export class ArenaRenderer {
     this.drawPerspectiveGrid(ctx, state, pulse);
     this.drawPulseRings(ctx, cx, cy, pulse, state.beatPhase);
     this.drawLanes(ctx, state, pulse);
+    if (targets) {
+      targets.draw(ctx, laneGeometry, renderState);
+    }
     if (player) {
-      player.draw(ctx, this.getLaneGeometry(), state);
+      player.draw(ctx, laneGeometry, state);
     }
     this.drawCenterCore(ctx, cx, cy * 0.48, pulse);
     particles.draw(ctx);

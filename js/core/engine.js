@@ -1,5 +1,6 @@
 import { ParticleSystem } from '../arena/particles.js';
 import { RhythmStriker } from '../arena/player.js';
+import { TargetManager } from '../arena/targets.js';
 
 /**
  * Core game loop and state manager for Beat Breaker.
@@ -13,6 +14,7 @@ export class GameEngine {
 
     this.particles = new ParticleSystem(config.particles.maxCount);
     this.player = new RhythmStriker(config);
+    this.targets = new TargetManager(config);
     this.rafId = null;
     this.lastTimestamp = 0;
 
@@ -34,7 +36,7 @@ export class GameEngine {
     this.renderer.resize();
     window.addEventListener('resize', this.handleResize);
     this.emitState();
-    this.renderer.render(this.state, this.particles, this.player);
+    this.renderer.render(this.state, this.particles, this.player, this.targets);
     this.startLoop();
   }
 
@@ -61,6 +63,8 @@ export class GameEngine {
     this.state.laneFlashes.fill(0);
     this.particles.clear();
     this.player.reset();
+    this.targets.reset();
+    this.targets.spawnForBeat(0);
     this.audio.playBeat(true);
     this.emitState();
   }
@@ -159,7 +163,7 @@ export class GameEngine {
     const dt = Math.min(Math.max(rawDt, 0), this.config.maxDeltaSeconds);
 
     this.update(dt);
-    this.renderer.render(this.state, this.particles, this.player);
+    this.renderer.render(this.state, this.particles, this.player, this.targets);
 
     this.rafId = requestAnimationFrame(this.tick);
   }
@@ -176,9 +180,12 @@ export class GameEngine {
       if (currentBeat > this.state.beat) {
         this.state.beat = currentBeat;
         this.state.beatPulse = 1;
+        this.targets.spawnForBeat(currentBeat);
         this.audio.playBeat(currentBeat % 4 === 0);
         this.emitState();
       }
+
+      this.targets.update(dt);
     } else if (this.state.status === 'idle') {
       // Gentle ambient pulse on title screen
       this.state.elapsed += dt * 0.5;
