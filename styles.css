@@ -113,6 +113,28 @@ body {
   box-shadow: 0 0 12px rgba(255, 59, 92, 0.75);
 }
 
+.instruction-banner {
+  position: fixed;
+  bottom: clamp(12px, 2.4vh, 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(8, 12, 30, 0.72);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 200ms ease;
+}
+
+.instruction-banner.hidden {
+  opacity: 0;
+}
+
 .hud-btn {
   margin-left: 8px;
   width: 34px;

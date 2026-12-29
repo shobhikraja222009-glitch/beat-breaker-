@@ -20,4 +20,29 @@ export const CONFIG = {
   particles: {
     maxCount: 160,
   },
+  levels: [
+    {
+      name: 'TUTORIAL',
+      bpm: 120,
+      targetGoal: 10,
+      travelDuration: 2.0,
+      instruction: 'Hit D F J K or SPACE when targets cross the ring',
+    },
+    {
+      name: 'LEVEL 1',
+      bpm: 135,
+      targetGoal: 16,
+      travelDuration: 1.7,
+      instruction: 'Faster beats! Break heavy hexagons for 2× points',
+    },
+    {
+      name: 'LEVEL 2',
+      bpm: 150,
+      targetGoal: 22,
+      travelDuration: 1.45,
+      hazards: true,
+      competingBeats: true,
+      instruction: 'Dodge red hazards! Break competing dual-lane beats',
+    },
+  ],
 };

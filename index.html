@@ -20,10 +20,10 @@
         <span id="hud-hp" class="hud-value small">100</span>
       </div>
       <div class="hud-group center">
+        <span id="hud-level" class="hud-label">TUTORIAL</span>
+        <span id="hud-progress" class="hud-value small">0/10</span>
         <span class="hud-label">BPM</span>
         <span id="hud-bpm" class="hud-value small">120</span>
-        <span class="hud-label">BEAT</span>
-        <span id="hud-beat" class="hud-value small">0</span>
         <span class="hud-label">COMBO</span>
         <span id="hud-combo" class="hud-value small">0x</span>
       </div>
@@ -33,6 +33,9 @@
         <button id="btn-pause" class="hud-btn" type="button" title="Pause / Resume (P)">II</button>
       </div>
     </header>
+
+    <!-- Tutorial / Level Instruction Banner -->
+    <div id="instruction-banner" class="instruction-banner hidden" aria-live="polite"></div>
 
     <!-- Start / Title Overlay -->
     <section id="overlay-start" class="overlay">
@@ -62,7 +65,8 @@
         <h2 class="title small">STAGE CLEAR</h2>
         <p class="subtitle">Score: <strong id="complete-score">000000</strong> · Best Combo: <strong id="complete-combo">0x</strong></p>
         <div class="overlay-actions">
-          <button id="btn-play-again" class="btn-primary" type="button">PLAY AGAIN</button>
+          <button id="btn-next-level" class="btn-primary" type="button">NEXT LEVEL</button>
+          <button id="btn-play-again" class="btn-secondary" type="button">REPLAY</button>
         </div>
       </div>
     </section>

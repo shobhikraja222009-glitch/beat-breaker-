@@ -15,7 +15,10 @@ export class TargetManager {
   }
 
   spawn(laneIndex, type = 'pulse') {
-    const color = this.config.colors.laneColors[laneIndex % this.config.lanes];
+    const color =
+      type === 'hazard'
+        ? '#ff3b5c'
+        : this.config.colors.laneColors[laneIndex % this.config.lanes];
     this.targets.push({
       id: this.nextId++,
       lane: laneIndex,
@@ -23,20 +26,30 @@ export class TargetManager {
       color,
       progress: 0, // 0 = horizon, 1 = receptor line, >1 = past receptor
       spin: Math.random() * Math.PI * 2,
-      spinSpeed: type === 'heavy' ? 2.4 : 3.6,
+      spinSpeed: type === 'heavy' ? 2.4 : type === 'hazard' ? 5.2 : 3.6,
       radiusScale: type === 'heavy' ? 1.18 : 1.0,
+      collided: false,
     });
   }
 
-  spawnForBeat(beatNumber) {
+  spawnForBeat(beatNumber, level = {}) {
     const lane = Math.floor(Math.random() * this.config.lanes);
     const isHeavy = beatNumber > 0 && beatNumber % 4 === 0;
     this.spawn(lane, isHeavy ? 'heavy' : 'pulse');
 
-    // Occasional second target on downbeats after beat 8
-    if (beatNumber >= 8 && beatNumber % 8 === 0) {
+    // Competing dual-lane beat sequences in Level 2
+    if (level.competingBeats && beatNumber > 0 && beatNumber % 2 === 0) {
+      const otherLane = (lane + 1 + (beatNumber % 2)) % this.config.lanes;
+      this.spawn(otherLane, 'pulse');
+    } else if (beatNumber >= 8 && beatNumber % 8 === 0) {
       const otherLane = (lane + 2) % this.config.lanes;
       this.spawn(otherLane, 'pulse');
+    }
+
+    // Hazard spike patterns in Level 2
+    if (level.hazards && beatNumber > 1 && beatNumber % 3 === 0) {
+      const hazardLane = (lane + 2) % this.config.lanes;
+      this.spawn(hazardLane, 'hazard');
     }
   }
 
@@ -47,8 +60,8 @@ export class TargetManager {
       t.progress += deltaProgress;
       t.spin += t.spinSpeed * dt;
 
-      // Mark missed once it crosses past the hit window
-      if (!t.missed && t.progress > 1.18) {
+      // Mark missed once non-hazard targets cross past the hit window
+      if (t.type !== 'hazard' && !t.missed && t.progress > 1.18) {
         t.missed = true;
         onMiss?.(t);
       }
@@ -128,7 +141,23 @@ export class TargetManager {
       ctx.shadowBlur = 14 + state.beatPulse * 8;
       ctx.lineWidth = Math.max(2, 3 * scale);
 
-      if (t.type === 'heavy') {
+      if (t.type === 'hazard') {
+        // Spiked red warning triangle
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const angle = (Math.PI * 2 * i) / 3 - Math.PI / 2;
+          const px = Math.cos(angle) * r * 1.1;
+          const py = Math.sin(angle) * r * 1.1;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fill();
+        ctx.globalAlpha = alpha;
+      } else if (t.type === 'heavy') {
         // Hexagon core
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {

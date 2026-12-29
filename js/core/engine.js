@@ -29,6 +29,7 @@ export class GameEngine {
       maxHealth: 100,
       combo: 0,
       bestCombo: 0,
+      levelIndex: 0,
       targetsBroken: 0,
       targetGoal: 10,
       lastJudgment: null, // { label, color, timer }
@@ -59,26 +60,39 @@ export class GameEngine {
     this.renderer.resize();
   }
 
-  start() {
+  start(levelIndex = 0) {
     this.audio.unlock();
+    const level = this.config.levels[levelIndex] || this.config.levels[0];
+    this.state.levelIndex = levelIndex;
     this.state.status = 'running';
     this.state.elapsed = 0;
     this.state.beat = 0;
     this.state.beatPhase = 0;
     this.state.beatPulse = 1;
-    this.state.score = 0;
+    this.state.score = levelIndex === 0 ? 0 : this.state.score;
     this.state.health = this.state.maxHealth;
     this.state.combo = 0;
-    this.state.bestCombo = 0;
+    if (levelIndex === 0) this.state.bestCombo = 0;
     this.state.targetsBroken = 0;
+    this.state.targetGoal = level.targetGoal;
     this.state.lastJudgment = null;
     this.state.laneFlashes.fill(0);
     this.particles.clear();
     this.player.reset();
     this.targets.reset();
-    this.targets.spawnForBeat(0);
+    this.targets.travelDuration = level.travelDuration;
+    this.targets.spawnForBeat(0, level);
     this.audio.playBeat(true);
     this.emitState();
+  }
+
+  nextLevel() {
+    const nextIndex = this.state.levelIndex + 1;
+    if (nextIndex < this.config.levels.length) {
+      this.start(nextIndex);
+    } else {
+      this.start(0);
+    }
   }
 
   resume() {
@@ -130,6 +144,11 @@ export class GameEngine {
 
     if (hitTarget) {
       this.targets.removeTarget(hitTarget.id);
+      if (hitTarget.type === 'hazard') {
+        this.applyHazardHit(x, y);
+        this.emitState();
+        return;
+      }
       this.state.targetsBroken += 1;
       const judgment = this.evaluateBeatTiming();
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
@@ -203,6 +222,12 @@ export class GameEngine {
 
     if (hitTarget) {
       this.targets.removeTarget(hitTarget.id);
+      if (hitTarget.type === 'hazard') {
+        this.applyHazardHit(x, y);
+        this.player.triggerAttack({ color: '#ff3b5c', x, y, onBeat: false });
+        this.emitState();
+        return;
+      }
       this.state.targetsBroken += 1;
       const multiplier = hitTarget.type === 'heavy' ? 2 : 1;
       this.state.score += judgment.points * multiplier;
@@ -259,7 +284,8 @@ export class GameEngine {
   }
 
   update(dt) {
-    const secondsPerBeat = 60 / this.config.bpm;
+    const activeLevel = this.config.levels[this.state.levelIndex] || this.config.levels[0];
+    const secondsPerBeat = 60 / activeLevel.bpm;
 
     if (this.state.status === 'running') {
       this.state.elapsed += dt;
@@ -270,7 +296,7 @@ export class GameEngine {
       if (currentBeat > this.state.beat) {
         this.state.beat = currentBeat;
         this.state.beatPulse = 1;
-        this.targets.spawnForBeat(currentBeat);
+        this.targets.spawnForBeat(currentBeat, activeLevel);
         this.audio.playBeat(currentBeat % 4 === 0);
         this.emitState();
       }
@@ -283,6 +309,21 @@ export class GameEngine {
         this.checkLevelStatus();
         this.emitState();
       });
+
+      // Check striker collision with incoming hazards at the receptor line
+      const playerLane = Math.max(
+        0,
+        Math.min(this.config.lanes - 1, Math.floor(this.player.normX * this.config.lanes))
+      );
+      for (const t of this.targets.getTargets()) {
+        if (t.type !== 'hazard' || t.collided) continue;
+        if (t.lane === playerLane && t.progress >= 0.92 && t.progress <= 1.08) {
+          t.collided = true;
+          const pos = this.renderer.getLaneCenter(t.lane);
+          this.applyHazardHit(pos.x, pos.y);
+          this.emitState();
+        }
+      }
     } else if (this.state.status === 'idle') {
       // Gentle ambient pulse on title screen
       this.state.elapsed += dt * 0.5;
@@ -305,6 +346,22 @@ export class GameEngine {
     this.particles.update(dt);
   }
 
+  applyHazardHit(x, y) {
+    this.state.combo = 0;
+    this.state.score = Math.max(0, this.state.score - 80);
+    this.state.health = Math.max(0, this.state.health - 20);
+    this.state.lastJudgment = { label: 'HAZARD!', color: '#ff3b5c', timer: 0.65 };
+    this.particles.emit({
+      x,
+      y,
+      color: '#ff3b5c',
+      count: 22,
+      speedMin: 120,
+      speedMax: 300,
+    });
+    this.checkLevelStatus();
+  }
+
   checkLevelStatus() {
     if (this.state.status !== 'running') return;
     if (this.state.health <= 0) {
@@ -317,15 +374,20 @@ export class GameEngine {
   }
 
   emitState() {
+    const level = this.config.levels[this.state.levelIndex] || this.config.levels[0];
     this.onStateChange?.({
       status: this.state.status,
-      bpm: this.config.bpm,
+      bpm: level.bpm,
       beat: this.state.beat,
       score: this.state.score,
       health: this.state.health,
       maxHealth: this.state.maxHealth,
       combo: this.state.combo,
       bestCombo: this.state.bestCombo,
+      levelIndex: this.state.levelIndex,
+      levelName: level.name,
+      levelInstruction: level.instruction,
+      hasNextLevel: this.state.levelIndex < this.config.levels.length - 1,
       targetsBroken: this.state.targetsBroken,
       targetGoal: this.state.targetGoal,
     });

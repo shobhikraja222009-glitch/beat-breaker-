@@ -7,11 +7,13 @@ import { ArenaRenderer } from './arena/renderer.js';
 const canvas = document.getElementById('game-canvas');
 const hud = document.getElementById('hud');
 const hudBpm = document.getElementById('hud-bpm');
-const hudBeat = document.getElementById('hud-beat');
+const hudLevel = document.getElementById('hud-level');
+const hudProgress = document.getElementById('hud-progress');
 const hudCombo = document.getElementById('hud-combo');
 const hudScore = document.getElementById('hud-score');
 const hudHp = document.getElementById('hud-hp');
 const hudHpFill = document.getElementById('hud-hp-fill');
+const instructionBanner = document.getElementById('instruction-banner');
 const overlayStart = document.getElementById('overlay-start');
 const overlayPause = document.getElementById('overlay-pause');
 const overlayComplete = document.getElementById('overlay-complete');
@@ -26,6 +28,7 @@ const btnPause = document.getElementById('btn-pause');
 const btnResume = document.getElementById('btn-resume');
 const btnRestart = document.getElementById('btn-restart');
 const btnPlayAgain = document.getElementById('btn-play-again');
+const btnNextLevel = document.getElementById('btn-next-level');
 const btnRetry = document.getElementById('btn-retry');
 
 const renderer = new ArenaRenderer(canvas, CONFIG);
@@ -37,9 +40,11 @@ const engine = new GameEngine({
   audio,
   onStateChange(snapshot) {
     hudBpm.textContent = String(snapshot.bpm);
-    hudBeat.textContent = String(snapshot.beat);
+    hudLevel.textContent = snapshot.levelName;
+    hudProgress.textContent = `${snapshot.targetsBroken}/${snapshot.targetGoal}`;
     hudCombo.textContent = `${snapshot.combo}x`;
     hudScore.textContent = String(snapshot.score).padStart(6, '0');
+    instructionBanner.textContent = snapshot.levelInstruction;
     const hpPct = Math.max(0, Math.min(100, (snapshot.health / snapshot.maxHealth) * 100));
     hudHp.textContent = String(Math.round(snapshot.health));
     hudHpFill.style.width = `${hpPct}%`;
@@ -51,6 +56,7 @@ const engine = new GameEngine({
     const isGameover = snapshot.status === 'gameover';
 
     hud.classList.toggle('hidden', isIdle);
+    instructionBanner.classList.toggle('hidden', snapshot.status !== 'running');
     overlayStart.classList.toggle('hidden', !isIdle);
     overlayPause.classList.toggle('hidden', !isPaused);
     overlayComplete.classList.toggle('hidden', !isComplete);
@@ -59,6 +65,7 @@ const engine = new GameEngine({
     if (isComplete) {
       completeScore.textContent = String(snapshot.score).padStart(6, '0');
       completeCombo.textContent = `${snapshot.bestCombo}x`;
+      btnNextLevel.style.display = snapshot.hasNextLevel ? 'inline-block' : 'none';
     }
     if (isGameover) {
       gameoverScore.textContent = String(snapshot.score).padStart(6, '0');
@@ -81,8 +88,9 @@ btnStart.addEventListener('click', () => engine.start());
 btnPause.addEventListener('click', () => engine.togglePause());
 btnResume.addEventListener('click', () => engine.resume());
 btnRestart.addEventListener('click', () => engine.start());
-btnPlayAgain.addEventListener('click', () => engine.start());
-btnRetry.addEventListener('click', () => engine.start());
+btnPlayAgain.addEventListener('click', () => engine.start(0));
+btnNextLevel.addEventListener('click', () => engine.nextLevel());
+btnRetry.addEventListener('click', () => engine.start(engine.state.levelIndex));
 
 input.attach();
 engine.init();
